@@ -7,8 +7,8 @@ import lombok.Setter;
 @Setter
 public class VideoRequestDto {
     private String title;
-    private String videoUrl; // file path or cloud URL
+    private String videoUrl; 
     private String duration;
-    private Integer position; // ordering inside course
+    private Integer position; 
     private boolean preview;
 }

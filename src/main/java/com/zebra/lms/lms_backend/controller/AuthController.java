@@ -1,13 +1,18 @@
 package com.zebra.lms.lms_backend.controller;
 
-import com.zebra.lms.lms_backend.dto.LoginRequestDto;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import com.zebra.lms.lms_backend.dto.LoginDto;
 import com.zebra.lms.lms_backend.dto.LoginResponseDto;
 import com.zebra.lms.lms_backend.dto.RegisterRequestDto;
 import com.zebra.lms.lms_backend.dto.UserDto;
 import com.zebra.lms.lms_backend.entity.User;
 import com.zebra.lms.lms_backend.service.AuthService;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -25,7 +30,7 @@ public class AuthController {
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
         user.setPassword(request.getPassword());
-        user.setRole(User.Role.USER); // default role USER
+        user.setRole(User.Role.USER);
 
         User savedUser = authService.register(user);
 
@@ -33,12 +38,12 @@ public class AuthController {
                 savedUser.getId(),
                 savedUser.getUsername(),
                 savedUser.getEmail(),
-                null, // password should not be returned
+                null,
                 savedUser.getRole().name()));
     }
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponseDto> login(@RequestBody LoginRequestDto request) {
+    public ResponseEntity<LoginResponseDto> login(@RequestBody LoginDto request) {
         String token = authService.login(request.getUsername(), request.getPassword());
         String role = authService.getUserRole(request.getUsername());
         return ResponseEntity.ok(new LoginResponseDto(token, request.getUsername(), role));

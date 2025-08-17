@@ -11,5 +11,5 @@ public class CourseAccessResponseDto {
     private Long id;
     private Long courseId;
     private Long userId;
-    private String status; // PENDING, APPROVED, REJECTED, REVOKED
+    private String status;
 }

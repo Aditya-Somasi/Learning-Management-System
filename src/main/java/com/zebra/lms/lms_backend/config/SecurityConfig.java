@@ -1,6 +1,5 @@
 package com.zebra.lms.lms_backend.config;
 
-import com.zebra.lms.lms_backend.repository.UserRepository;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

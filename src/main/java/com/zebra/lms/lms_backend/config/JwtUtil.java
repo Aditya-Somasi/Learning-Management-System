@@ -1,11 +1,15 @@
 package com.zebra.lms.lms_backend.config;
 
-import io.jsonwebtoken.*;
+import java.util.Base64;
+import java.util.Date;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-import java.util.Base64;
-import java.util.Date;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.JwtException;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.SignatureAlgorithm;
 
 @Component
 public class JwtUtil {
@@ -16,7 +20,7 @@ public class JwtUtil {
     @Value("${lms.jwt.expiration}")
     private long jwtExpiration;
 
-    // Generate JWT Token
+    
     public String generateToken(String username, String role) {
         return Jwts.builder()
                 .setSubject(username)
@@ -27,17 +31,17 @@ public class JwtUtil {
                 .compact();
     }
 
-    // Extract Username
+    
     public String extractUsername(String token) {
         return parseClaims(token).getSubject();
     }
 
-    // Extract Role
+    
     public String extractRole(String token) {
         return parseClaims(token).get("role", String.class);
     }
 
-    // Validate Token
+    
     public boolean validateToken(String token) {
         try {
             parseClaims(token);

@@ -13,5 +13,5 @@ public class CourseRequestDto {
     private String language;
     private String thumbnailUrl;
     private String estimatedDuration;
-    private String status; // DRAFT, PUBLISHED, ARCHIVED
+    private String status;
 }

@@ -1,17 +1,28 @@
 package com.zebra.lms.lms_backend.controller;
 
-import org.springframework.core.io.InputStreamResource;
-import org.springframework.http.*;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
+import java.io.File;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.io.RandomAccessFile;
 
-import java.io.*;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.MediaTypeFactory;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.servlet.mvc.method.annotation.StreamingResponseBody;
 
 @RestController
 @RequestMapping("/stream/videos")
 public class VideoStreamController {
 
-    private final String VIDEO_DIR = System.getProperty("user.dir") + File.separator + "uploads" + File.separator + "videos";
+    private final String VIDEO_DIR = System.getProperty("user.dir") + File.separator + "uploads" + File.separator
+            + "videos";
 
     @GetMapping("/{fileName}")
     public ResponseEntity<StreamingResponseBody> streamVideo(
@@ -34,7 +45,8 @@ public class VideoStreamController {
                 if (ranges.length > 1) {
                     rangeEnd = Long.parseLong(ranges[1]);
                 }
-            } catch (NumberFormatException ignored) {}
+            } catch (NumberFormatException ignored) {
+            }
         }
 
         if (rangeEnd > fileLength - 1) {
@@ -53,7 +65,8 @@ public class VideoStreamController {
                 byte[] buffer = new byte[1024 * 16]; // 16KB buffer
                 long bytesToRead = contentLength;
                 int len;
-                while (bytesToRead > 0 && (len = raf.read(buffer, 0, (int) Math.min(buffer.length, bytesToRead))) != -1) {
+                while (bytesToRead > 0
+                        && (len = raf.read(buffer, 0, (int) Math.min(buffer.length, bytesToRead))) != -1) {
                     out.write(buffer, 0, len);
                     bytesToRead -= len;
                 }
@@ -67,7 +80,8 @@ public class VideoStreamController {
         return ResponseEntity.status(rangeHeader == null ? HttpStatus.OK : HttpStatus.PARTIAL_CONTENT)
                 .headers(headers)
                 .contentLength(contentLength)
-                .contentType(MediaTypeFactory.getMediaType(videoFile.getName()).orElse(MediaType.APPLICATION_OCTET_STREAM))
+                .contentType(
+                        MediaTypeFactory.getMediaType(videoFile.getName()).orElse(MediaType.APPLICATION_OCTET_STREAM))
                 .body(responseStream);
     }
 }

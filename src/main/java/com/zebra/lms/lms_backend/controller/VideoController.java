@@ -2,6 +2,20 @@ package com.zebra.lms.lms_backend.controller;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.zebra.lms.lms_backend.dto.VideoRequestDto;
 import com.zebra.lms.lms_backend.dto.VideoResponseDto;
@@ -14,13 +28,6 @@ import com.zebra.lms.lms_backend.repository.CourseAccessRepository;
 import com.zebra.lms.lms_backend.repository.CourseRepository;
 import com.zebra.lms.lms_backend.repository.UserRepository;
 import com.zebra.lms.lms_backend.service.VideoService;
-
-import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.Authentication;
-import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
-
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/v1/courses/{courseId}/videos")
@@ -41,7 +48,6 @@ public class VideoController {
                 this.courseAccessRepository = courseAccessRepository;
         }
 
-        // USER → Get videos (only if approved)
         @GetMapping
         public ResponseEntity<List<VideoResponseDto>> getVideos(@PathVariable Long courseId, Authentication auth) {
                 Course course = courseRepository.findById(courseId)
@@ -70,7 +76,6 @@ public class VideoController {
                 return ResponseEntity.ok(videos);
         }
 
-        // ADMIN → Add video
         @PostMapping
         public ResponseEntity<VideoResponseDto> addVideo(@PathVariable Long courseId,
                         @RequestBody VideoRequestDto request) {
@@ -97,7 +102,6 @@ public class VideoController {
                                 saved.getCourse().getId()));
         }
 
-        // ADMIN → Update video
         @PutMapping("/{videoId}")
         public ResponseEntity<VideoResponseDto> updateVideo(@PathVariable Long courseId,
                         @PathVariable Long videoId,
@@ -120,7 +124,6 @@ public class VideoController {
                                 updated.getCourse().getId()));
         }
 
-        // ADMIN → Delete video
         @DeleteMapping("/{videoId}")
         public ResponseEntity<String> deleteVideo(@PathVariable Long courseId, @PathVariable Long videoId) {
                 videoService.deleteVideo(videoId);
@@ -141,11 +144,9 @@ public class VideoController {
                         return ResponseEntity.badRequest().build();
                 }
 
-                // 1. Ensure course exists
                 Course course = courseRepository.findById(courseId)
                                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
-                // 2. Save file
                 String uploadDir = System.getProperty("user.dir") + File.separator + "uploads" + File.separator
                                 + "videos";
                 File dir = new File(uploadDir);
@@ -158,10 +159,8 @@ public class VideoController {
                 File targetFile = new File(filePath);
                 file.transferTo(targetFile);
 
-                // 3. Build stream URL (instead of static /uploads)
                 String videoUrl = "/stream/videos/" + fileName;
 
-                // 4. Save entity
                 Video video = Video.builder()
                                 .title(title)
                                 .videoUrl(videoUrl)
@@ -173,7 +172,6 @@ public class VideoController {
 
                 Video saved = videoService.addVideoToCourse(video, course);
 
-                // 5. Return DTO
                 return ResponseEntity.ok(new VideoResponseDto(
                                 saved.getId(),
                                 saved.getTitle(),

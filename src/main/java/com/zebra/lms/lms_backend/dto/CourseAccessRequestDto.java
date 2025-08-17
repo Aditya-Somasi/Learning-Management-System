@@ -7,5 +7,5 @@ import lombok.Setter;
 @Setter
 public class CourseAccessRequestDto {
     private Long courseId;
-    private Long userId; // can be inferred from auth, but useful for admin workflows
+    private Long userId;
 }

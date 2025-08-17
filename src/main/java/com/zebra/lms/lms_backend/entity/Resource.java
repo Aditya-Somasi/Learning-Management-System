@@ -36,10 +36,10 @@ public class Resource {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "video_id")
-    private Video video; // optional, can be null if linked at course level
+    private Video video; 
 
     @Column(nullable = false)
-    private String resourceUrl; // file storage path / cloud URL
+    private String resourceUrl; 
 
     @Enumerated(EnumType.STRING)
     private ResourceType type;

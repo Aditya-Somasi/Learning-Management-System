@@ -12,5 +12,5 @@ public class ResourceResponseDto {
     private String resourceUrl;
     private String type;
     private Long courseId;
-    private Long videoId; // optional
+    private Long videoId; 
 }

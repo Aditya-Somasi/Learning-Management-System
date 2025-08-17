@@ -21,9 +21,9 @@ public class AdminServiceImpl implements AdminService {
     private final UserRepository userRepository;
 
     public AdminServiceImpl(CourseRepository courseRepository,
-                            CourseAccessRepository courseAccessRepository,
-                            ResourceRepository resourceRepository,
-                            UserRepository userRepository) {
+            CourseAccessRepository courseAccessRepository,
+            ResourceRepository resourceRepository,
+            UserRepository userRepository) {
         this.courseRepository = courseRepository;
         this.courseAccessRepository = courseAccessRepository;
         this.resourceRepository = resourceRepository;
@@ -35,8 +35,10 @@ public class AdminServiceImpl implements AdminService {
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalCourses", courseRepository.count());
         stats.put("totalUsers", userRepository.count());
-        stats.put("pendingRequests", courseAccessRepository.countByCourseAndStatus(null, CourseAccess.AccessStatus.PENDING));
-        stats.put("approvedUsers", courseAccessRepository.countByCourseAndStatus(null, CourseAccess.AccessStatus.APPROVED));
+        stats.put("pendingRequests",
+                courseAccessRepository.countByCourseAndStatus(null, CourseAccess.AccessStatus.PENDING));
+        stats.put("approvedUsers",
+                courseAccessRepository.countByCourseAndStatus(null, CourseAccess.AccessStatus.APPROVED));
         stats.put("uploadedResources", resourceRepository.count());
         return stats;
     }

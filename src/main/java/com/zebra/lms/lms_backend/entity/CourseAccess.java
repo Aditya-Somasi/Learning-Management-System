@@ -22,10 +22,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 @Entity
-@Table(
-    name = "course_access",
-    uniqueConstraints = @UniqueConstraint(columnNames = {"user_id", "course_id"})
-)
+@Table(name = "course_access", uniqueConstraints = @UniqueConstraint(columnNames = { "user_id", "course_id" }))
 @Getter
 @Setter
 @NoArgsConstructor

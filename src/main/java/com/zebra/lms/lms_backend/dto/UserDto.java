@@ -16,7 +16,7 @@ public class UserDto {
     private String password;
     private String role;
 
-    // Custom constructor (no password)
+    
     public UserDto(Long id, String username, String email, String role) {
         this.id = id;
         this.username = username;
