@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.zebra.lms.lms_backend.dto.CourseAccessResponseDto;
-import com.zebra.lms.lms_backend.dto.UserCourseDto;
 import com.zebra.lms.lms_backend.dto.UserDto;
 import com.zebra.lms.lms_backend.entity.CourseAccess;
 import com.zebra.lms.lms_backend.entity.User;
@@ -63,41 +62,41 @@ public class UserController {
      * ✅ New endpoint: List approved courses for the logged-in user
      */
 
-
     @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteUser(@PathVariable Long id) {
         userService.deleteUserById(id);
         return ResponseEntity.ok("User deleted successfully");
     }
+
     @GetMapping("/me/courses")
-public ResponseEntity<List<CourseAccessResponseDto>> getMyCourses(Authentication authentication) {
-    String username = authentication.getName();
+    public ResponseEntity<List<CourseAccessResponseDto>> getMyCourses(Authentication authentication) {
+        String username = authentication.getName();
 
-    User user = userService.getUserByUsername(username)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        User user = userService.getUserByUsername(username)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-    List<CourseAccessResponseDto> courses = courseAccessService.getAccessByUser(user).stream()
-            .filter(ca -> ca.getStatus() == CourseAccess.AccessStatus.APPROVED
-                       || ca.getStatus() == CourseAccess.AccessStatus.PENDING)
-            .map(ca -> new CourseAccessResponseDto(
-                    ca.getId(),
-                    ca.getCourse().getId(),
-                    ca.getUser().getId(),
-                    ca.getCourse().getTitle(),
-                    ca.getCourse().getDescription(),
-                    ca.getCourse().getCategory(),
-                    ca.getCourse().getLevel(),
-                    ca.getCourse().getLanguage(),
-                    ca.getCourse().getThumbnailUrl(),
-                    ca.getCourse().getEstimatedDuration(),
-                    ca.getStatus().name(),
-                    ca.getRequestedAt(),
-                    ca.getApprovedAt()))
-            .toList();
+        List<CourseAccessResponseDto> courses = courseAccessService.getAccessByUser(user).stream()
+                .filter(ca -> ca.getStatus() == CourseAccess.AccessStatus.APPROVED
+                        || ca.getStatus() == CourseAccess.AccessStatus.PENDING)
+                .map(ca -> new CourseAccessResponseDto(
+                        ca.getId(),
+                        ca.getCourse().getId(),
+                        ca.getUser().getId(),
+                        ca.getCourse().getTitle(),
+                        ca.getCourse().getDescription(),
+                        ca.getCourse().getCategory(),
+                        ca.getCourse().getLevel(),
+                        ca.getCourse().getLanguage(),
+                        ca.getCourse().getThumbnailUrl(),
+                        ca.getCourse().getEstimatedDuration(),
+                        ca.getStatus().name(),
+                        ca.getRequestedAt(),
+                        ca.getApprovedAt()))
+                .toList();
 
-    return ResponseEntity.ok(courses);
-}
+        return ResponseEntity.ok(courses);
+    }
 
     @GetMapping("/debug-auth")
     public ResponseEntity<?> debugAuth(Authentication auth) {

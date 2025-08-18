@@ -1,5 +1,14 @@
 package com.zebra.lms.lms_backend.controller;
 
+import java.util.Map;
+
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
 import com.zebra.lms.lms_backend.dto.LoginDto;
 import com.zebra.lms.lms_backend.dto.LoginResponseDto;
 import com.zebra.lms.lms_backend.dto.RegisterRequestDto;
@@ -7,10 +16,6 @@ import com.zebra.lms.lms_backend.dto.UserDto;
 import com.zebra.lms.lms_backend.entity.User;
 import com.zebra.lms.lms_backend.exception.BadRequestException;
 import com.zebra.lms.lms_backend.service.impl.AuthServiceImpl;
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1/auth")
@@ -22,13 +27,12 @@ public class AuthController {
         this.authService = authService;
     }
 
-    // ----------------- Register -----------------
     @PostMapping("/register")
     public ResponseEntity<UserDto> register(@RequestBody RegisterRequestDto request) {
         User user = User.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
-                .password(request.getPassword()) // password encoded inside AuthServiceImpl
+                .password(request.getPassword())
                 .role(User.Role.USER)
                 .build();
 
@@ -42,7 +46,6 @@ public class AuthController {
                 savedUser.getRole().name()));
     }
 
-    // ----------------- Login -----------------
     @PostMapping("/login")
     public ResponseEntity<LoginResponseDto> login(@RequestBody LoginDto request) {
         Map<String, String> tokens = authService.loginWithTokens(request.getUsername(), request.getPassword());
@@ -54,7 +57,6 @@ public class AuthController {
                 tokens.get("refreshToken")));
     }
 
-    // ----------------- Refresh Access Token -----------------
     @PostMapping("/refresh")
     public ResponseEntity<LoginResponseDto> refresh(@RequestHeader("Authorization") String header) {
         if (header == null || !header.startsWith("Bearer ")) {
@@ -70,11 +72,9 @@ public class AuthController {
                 newAccessToken,
                 username,
                 role,
-                refreshToken // still valid
-        ));
+                refreshToken));
     }
 
-    // ----------------- Logout -----------------
     @PostMapping("/logout")
     public ResponseEntity<String> logout(@RequestHeader("Authorization") String header) {
         if (header != null && header.startsWith("Bearer ")) {

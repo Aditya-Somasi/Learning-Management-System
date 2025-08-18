@@ -44,18 +44,14 @@ public class CourseAccessController {
             @RequestBody CourseAccessRequestDto request,
             Authentication authentication) {
 
-        // Get the logged-in username
         String username = authentication.getName();
 
-        // Fetch the user entity
         User user = userRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Fetch the course
         Course course = courseRepository.findById(request.getCourseId())
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
-        // Request access
         CourseAccess saved = courseAccessService.requestAccess(user, course);
 
         return ResponseEntity.ok(toDto(saved));
@@ -91,7 +87,6 @@ public class CourseAccessController {
         return ResponseEntity.ok(requests);
     }
 
-    // List by course
     @GetMapping("/course/{courseId}")
     public ResponseEntity<List<CourseAccessResponseDto>> getByCourse(@PathVariable Long courseId) {
         Course course = courseRepository.findById(courseId)
@@ -101,7 +96,6 @@ public class CourseAccessController {
         return ResponseEntity.ok(out);
     }
 
-    // List by user
     @GetMapping("/user/{userId}")
     public ResponseEntity<List<CourseAccessResponseDto>> getByUser(@PathVariable Long userId) {
         User user = userRepository.findById(userId)

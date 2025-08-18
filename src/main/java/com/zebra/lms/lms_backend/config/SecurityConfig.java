@@ -1,9 +1,7 @@
 package com.zebra.lms.lms_backend.config;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import com.zebra.lms.lms_backend.exception.ApiError;
-import com.zebra.lms.lms_backend.repository.RefreshTokenRepository;
-import lombok.RequiredArgsConstructor;
+import java.time.LocalDateTime;
+
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -19,7 +17,11 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
 
-import java.time.LocalDateTime;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.zebra.lms.lms_backend.exception.ApiError;
+import com.zebra.lms.lms_backend.repository.RefreshTokenRepository;
+
+import lombok.RequiredArgsConstructor;
 
 @Configuration
 @RequiredArgsConstructor
@@ -70,7 +72,7 @@ public class SecurityConfig {
                         .requestMatchers("/uploads/**", "/stream/videos/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/courses").permitAll()
-                        .requestMatchers("/api/v1/users/me","/api/v1/users/me/courses").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers("/api/v1/users/me", "/api/v1/users/me/courses").hasAnyRole("ADMIN", "USER")
                         .requestMatchers("/api/v1/courses/**").hasAnyRole("ADMIN", "USER")
                         .requestMatchers("/api/v1/users/**", "/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

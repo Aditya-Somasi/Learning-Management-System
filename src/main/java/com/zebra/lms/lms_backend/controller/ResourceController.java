@@ -57,7 +57,6 @@ public class ResourceController {
                 User user = userRepository.findByUsername(auth.getName())
                                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-                // Allow ADMINs to bypass access check
                 boolean isAdmin = user.getRole().name().equals("ADMIN");
                 boolean hasAccess = courseAccessRepository.existsByUserAndCourseAndStatus(
                                 user, course, CourseAccess.AccessStatus.APPROVED);
@@ -140,7 +139,6 @@ public class ResourceController {
                 return ResponseEntity.ok(toDto(updated));
         }
 
-        // 🔹 Utility mapper
         private ResourceResponseDto toDto(Resource resource) {
                 return new ResourceResponseDto(
                                 resource.getId(),

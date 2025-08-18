@@ -62,7 +62,7 @@ public class VideoStreamController {
 
         StreamingResponseBody responseStream = outputStream -> {
             try (raf; OutputStream out = outputStream) {
-                byte[] buffer = new byte[1024 * 16]; // 16KB buffer
+                byte[] buffer = new byte[1024 * 16];
                 long bytesToRead = contentLength;
                 int len;
                 while (bytesToRead > 0

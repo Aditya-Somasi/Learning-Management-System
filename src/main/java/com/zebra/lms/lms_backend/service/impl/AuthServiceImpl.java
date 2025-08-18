@@ -1,5 +1,11 @@
 package com.zebra.lms.lms_backend.service.impl;
 
+import java.time.Instant;
+import java.util.Map;
+
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+
 import com.zebra.lms.lms_backend.config.JwtUtil;
 import com.zebra.lms.lms_backend.entity.RefreshToken;
 import com.zebra.lms.lms_backend.entity.User;
@@ -9,11 +15,6 @@ import com.zebra.lms.lms_backend.exception.UnauthorizedException;
 import com.zebra.lms.lms_backend.repository.RefreshTokenRepository;
 import com.zebra.lms.lms_backend.repository.UserRepository;
 import com.zebra.lms.lms_backend.service.AuthService;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-
-import java.time.Instant;
-import java.util.Map;
 
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -24,9 +25,9 @@ public class AuthServiceImpl implements AuthService {
     private final JwtUtil jwtUtil;
 
     public AuthServiceImpl(UserRepository userRepository,
-                           RefreshTokenRepository refreshTokenRepository,
-                           PasswordEncoder passwordEncoder,
-                           JwtUtil jwtUtil) {
+            RefreshTokenRepository refreshTokenRepository,
+            PasswordEncoder passwordEncoder,
+            JwtUtil jwtUtil) {
         this.userRepository = userRepository;
         this.refreshTokenRepository = refreshTokenRepository;
         this.passwordEncoder = passwordEncoder;
@@ -117,7 +118,8 @@ public class AuthServiceImpl implements AuthService {
 
     public boolean isTokenValid(String username, String token) {
         return refreshTokenRepository.findByUsername(username)
-                .map(rt -> !rt.isRevoked() && !rt.isExpired() && token.equals(rt.getAccessToken()) && jwtUtil.validateToken(token))
+                .map(rt -> !rt.isRevoked() && !rt.isExpired() && token.equals(rt.getAccessToken())
+                        && jwtUtil.validateToken(token))
                 .orElse(false);
     }
 

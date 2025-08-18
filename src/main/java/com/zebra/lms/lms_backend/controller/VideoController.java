@@ -38,8 +38,7 @@ import com.zebra.lms.lms_backend.service.VideoService;
 @RequestMapping("/api/v1/courses/{courseId}/videos")
 public class VideoController {
 
-    private static final Set<String> ALLOWED_EXTENSIONS =
-            Set.of("mp4","mov","mkv","webm","avi","m4v");
+    private static final Set<String> ALLOWED_EXTENSIONS = Set.of("mp4", "mov", "mkv", "webm", "avi", "m4v");
 
     private final VideoService videoService;
     private final CourseRepository courseRepository;
@@ -47,9 +46,9 @@ public class VideoController {
     private final CourseAccessRepository courseAccessRepository;
 
     public VideoController(VideoService videoService,
-                           CourseRepository courseRepository,
-                           UserRepository userRepository,
-                           CourseAccessRepository courseAccessRepository) {
+            CourseRepository courseRepository,
+            UserRepository userRepository,
+            CourseAccessRepository courseAccessRepository) {
         this.videoService = videoService;
         this.courseRepository = courseRepository;
         this.userRepository = userRepository;
@@ -82,7 +81,7 @@ public class VideoController {
     @PreAuthorize("hasRole('ADMIN')")
     @PostMapping
     public ResponseEntity<VideoResponseDto> addVideo(@PathVariable Long courseId,
-                                                     @RequestBody VideoRequestDto request) {
+            @RequestBody VideoRequestDto request) {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
@@ -105,9 +104,9 @@ public class VideoController {
     @PreAuthorize("hasRole('ADMIN')")
     @PutMapping("/{videoId}")
     public ResponseEntity<VideoResponseDto> updateVideo(@PathVariable Long courseId,
-                                                        @PathVariable Long videoId,
-                                                        @RequestBody VideoRequestDto request) {
-        // Ensure the video belongs to the given course without adding new service methods
+            @PathVariable Long videoId,
+            @RequestBody VideoRequestDto request) {
+
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
@@ -116,7 +115,6 @@ public class VideoController {
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Video not found in this course"));
 
-        // Partial update: only overwrite non-null fields
         Video toUpdate = Video.builder()
                 .id(existing.getId())
                 .title(request.getTitle() != null ? request.getTitle() : existing.getTitle())
@@ -134,7 +132,7 @@ public class VideoController {
     @DeleteMapping("/{videoId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<String> deleteVideo(@PathVariable Long courseId, @PathVariable Long videoId) {
-        // Ownership check (no new service methods)
+
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
@@ -157,8 +155,8 @@ public class VideoController {
             @RequestParam("title") String title,
             @RequestParam(value = "duration", required = false) String duration,
             @RequestParam(value = "position", required = false) Integer position,
-            @RequestParam(value = "isPreview", required = false, defaultValue = "false") boolean isPreview
-    ) throws IOException {
+            @RequestParam(value = "isPreview", required = false, defaultValue = "false") boolean isPreview)
+            throws IOException {
 
         if (file.isEmpty()) {
             throw new BadRequestException("File is empty");
@@ -177,7 +175,6 @@ public class VideoController {
         Course course = courseRepository.findById(courseId)
                 .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
-        // uploads/videos
         String uploadDir = System.getProperty("user.dir") + File.separator + "uploads" + File.separator + "videos";
         File dir = new File(uploadDir);
         if (!dir.exists() && !dir.mkdirs()) {
@@ -204,8 +201,6 @@ public class VideoController {
         return ResponseEntity.ok(toDto(saved));
     }
 
-    // ------- helpers -------
-
     private VideoResponseDto toDto(Video v) {
         return new VideoResponseDto(
                 v.getId(),
@@ -214,23 +209,24 @@ public class VideoController {
                 v.getDuration(),
                 v.getPosition(),
                 v.isPreview(),
-                v.getCourse().getId()
-        );
+                v.getCourse().getId());
     }
 
     private static String extensionOf(String name) {
         int i = name.lastIndexOf('.');
         String ext = (i >= 0) ? name.substring(i + 1) : "";
         return ext.toLowerCase(Locale.ROOT);
-        }
+    }
+
     private static String stripExtension(String name) {
         int i = name.lastIndexOf('.');
         return (i >= 0) ? name.substring(0, i) : name;
     }
+
     private static String sanitizeBaseName(String base) {
-        // keep letters, digits, dash, underscore; collapse others to '_'
+
         String cleaned = base.replaceAll("[^a-zA-Z0-9-_]", "_");
-        // limit length a bit
+
         if (cleaned.length() > 80) {
             cleaned = cleaned.substring(0, 80);
         }

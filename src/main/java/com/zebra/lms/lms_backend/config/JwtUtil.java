@@ -18,9 +18,9 @@ public class JwtUtil {
     private String jwtSecret;
 
     @Value("${lms.jwt.expiration}")
-    private long jwtExpiration; // in ms (e.g., 15 * 60 * 1000 for 15 min)
+    private long jwtExpiration;
 
-    @Value("${lms.jwt.refresh-expiration:604800000}") // default 7 days
+    @Value("${lms.jwt.refresh-expiration:604800000}")
     private long jwtRefreshExpiration;
 
     /**
