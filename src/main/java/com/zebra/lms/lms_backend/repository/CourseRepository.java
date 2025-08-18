@@ -12,4 +12,8 @@ public interface CourseRepository extends JpaRepository<Course, Long> {
     List<Course> findByStatus(Course.Status status);
 
     List<Course> findByCreatedBy(User createdBy);
+
+    List<Course> findByStatusAndTitleContainingIgnoreCaseOrStatusAndCategoryContainingIgnoreCase(
+            Course.Status status1, String title,
+            Course.Status status2, String category);
 }

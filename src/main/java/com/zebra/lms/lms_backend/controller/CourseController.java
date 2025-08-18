@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.zebra.lms.lms_backend.dto.CourseRequestDto;
@@ -131,4 +132,15 @@ public class CourseController {
                 .status(status)
                 .build();
     }
+
+    @GetMapping("/search")
+    public ResponseEntity<List<CourseResponseDto>> searchCourses(@RequestParam("q") String query) {
+        List<CourseResponseDto> results = courseService.searchPublishedCourses(query)
+                .stream()
+                .map(this::toDto)
+                .toList();
+
+        return ResponseEntity.ok(results);
+    }
+
 }

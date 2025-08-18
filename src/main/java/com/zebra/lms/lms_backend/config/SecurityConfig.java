@@ -68,11 +68,16 @@ public class SecurityConfig {
                             new ObjectMapper().writeValue(response.getWriter(), error);
                         }))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/v1/users/admin/create").hasRole("ADMIN")
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers("/uploads/**", "/stream/videos/**").permitAll()
                         .requestMatchers("/v3/api-docs/**", "/swagger-ui/**", "/swagger-ui.html").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/courses").permitAll()
-                        .requestMatchers("/api/v1/users/me", "/api/v1/users/me/courses").hasAnyRole("ADMIN", "USER")
+                        .requestMatchers("/api/v1/users/me", "/api/v1/users/me/courses",
+                                "/api/v1/users/me/courses/**/progress",
+                                "/api/v1/users/me/resources/**/complete")
+                        .hasAnyRole("ADMIN", "USER")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/courses/search").permitAll()
                         .requestMatchers("/api/v1/courses/**").hasAnyRole("ADMIN", "USER")
                         .requestMatchers("/api/v1/users/**", "/api/v1/admin/**").hasRole("ADMIN")
                         .anyRequest().authenticated())

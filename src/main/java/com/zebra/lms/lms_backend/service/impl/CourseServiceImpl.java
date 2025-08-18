@@ -1,14 +1,15 @@
 package com.zebra.lms.lms_backend.service.impl;
 
+import java.util.List;
+import java.util.Optional;
+
+import org.springframework.stereotype.Service;
+
 import com.zebra.lms.lms_backend.entity.Course;
 import com.zebra.lms.lms_backend.entity.User;
 import com.zebra.lms.lms_backend.exception.ResourceNotFoundException;
 import com.zebra.lms.lms_backend.repository.CourseRepository;
 import com.zebra.lms.lms_backend.service.CourseService;
-import org.springframework.stereotype.Service;
-
-import java.util.List;
-import java.util.Optional;
 
 @Service
 public class CourseServiceImpl implements CourseService {
@@ -49,7 +50,7 @@ public class CourseServiceImpl implements CourseService {
     public Course updateCourse(Long id, Course courseDetails) {
         return courseRepository.findById(id)
                 .map(course -> {
-                    // Update only non-null fields
+                    
                     if (courseDetails.getTitle() != null) {
                         course.setTitle(courseDetails.getTitle());
                     }
@@ -94,4 +95,13 @@ public class CourseServiceImpl implements CourseService {
         course.setStatus(status);
         return courseRepository.save(course);
     }
+
+    @Override
+    public List<Course> searchPublishedCourses(String query) {
+        
+        return courseRepository.findByStatusAndTitleContainingIgnoreCaseOrStatusAndCategoryContainingIgnoreCase(
+                Course.Status.PUBLISHED, query,
+                Course.Status.PUBLISHED, query);
+    }
+
 }
