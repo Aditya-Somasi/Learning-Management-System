@@ -20,4 +20,7 @@ public interface CourseAccessRepository extends JpaRepository<CourseAccess, Long
     boolean existsByUserAndCourseAndStatus(User user, Course course, CourseAccess.AccessStatus status);
 
     long countByCourseAndStatus(Course course, CourseAccess.AccessStatus status);
+
+    long countByStatus(CourseAccess.AccessStatus status);
+
 }

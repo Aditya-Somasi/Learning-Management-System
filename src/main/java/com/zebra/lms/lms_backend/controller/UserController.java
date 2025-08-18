@@ -1,27 +1,23 @@
 package com.zebra.lms.lms_backend.controller;
 
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.authentication.AuthenticationManager;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.zebra.lms.lms_backend.dto.LoginDto;
+import com.zebra.lms.lms_backend.dto.CourseAccessResponseDto;
+import com.zebra.lms.lms_backend.dto.UserCourseDto;
 import com.zebra.lms.lms_backend.dto.UserDto;
-import com.zebra.lms.lms_backend.dto.UserRegistrationDto;
+import com.zebra.lms.lms_backend.entity.CourseAccess;
 import com.zebra.lms.lms_backend.entity.User;
 import com.zebra.lms.lms_backend.exception.ResourceNotFoundException;
-import com.zebra.lms.lms_backend.security.JwtService;
+import com.zebra.lms.lms_backend.service.CourseAccessService;
 import com.zebra.lms.lms_backend.service.UserService;
 
 @RestController
@@ -29,13 +25,11 @@ import com.zebra.lms.lms_backend.service.UserService;
 public class UserController {
 
     private final UserService userService;
-    private final AuthenticationManager authenticationManager;
-    private final JwtService jwtService;
+    private final CourseAccessService courseAccessService;
 
-    public UserController(UserService userService, AuthenticationManager authenticationManager, JwtService jwtService) {
+    public UserController(UserService userService, CourseAccessService courseAccessService) {
         this.userService = userService;
-        this.authenticationManager = authenticationManager;
-        this.jwtService = jwtService;
+        this.courseAccessService = courseAccessService;
     }
 
     @GetMapping
@@ -65,36 +59,49 @@ public class UserController {
                 user.getRole().name()));
     }
 
+    /**
+     * ✅ New endpoint: List approved courses for the logged-in user
+     */
+
+
+    @PreAuthorize("hasRole('ADMIN')")
     @DeleteMapping("/{id}")
     public ResponseEntity<String> deleteUser(@PathVariable Long id) {
         userService.deleteUserById(id);
         return ResponseEntity.ok("User deleted successfully");
     }
+    @GetMapping("/me/courses")
+public ResponseEntity<List<CourseAccessResponseDto>> getMyCourses(Authentication authentication) {
+    String username = authentication.getName();
 
-    @PostMapping("/register")
-    public ResponseEntity<UserDto> registerUser(@RequestBody UserRegistrationDto request) {
-        User user = userService.registerUser(request);
+    User user = userService.getUserByUsername(username)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        return ResponseEntity.ok(new UserDto(
-                user.getId(),
-                user.getUsername(),
-                user.getEmail(),
-                user.getRole().name()));
+    List<CourseAccessResponseDto> courses = courseAccessService.getAccessByUser(user).stream()
+            .filter(ca -> ca.getStatus() == CourseAccess.AccessStatus.APPROVED
+                       || ca.getStatus() == CourseAccess.AccessStatus.PENDING)
+            .map(ca -> new CourseAccessResponseDto(
+                    ca.getId(),
+                    ca.getCourse().getId(),
+                    ca.getUser().getId(),
+                    ca.getCourse().getTitle(),
+                    ca.getCourse().getDescription(),
+                    ca.getCourse().getCategory(),
+                    ca.getCourse().getLevel(),
+                    ca.getCourse().getLanguage(),
+                    ca.getCourse().getThumbnailUrl(),
+                    ca.getCourse().getEstimatedDuration(),
+                    ca.getStatus().name(),
+                    ca.getRequestedAt(),
+                    ca.getApprovedAt()))
+            .toList();
+
+    return ResponseEntity.ok(courses);
+}
+
+    @GetMapping("/debug-auth")
+    public ResponseEntity<?> debugAuth(Authentication auth) {
+        return ResponseEntity.ok(auth.getAuthorities());
     }
 
-    @PostMapping("/login")
-    public ResponseEntity<?> login(@RequestBody LoginDto loginDto) {
-        try {
-            Authentication authentication = authenticationManager.authenticate(
-                    new UsernamePasswordAuthenticationToken(
-                            loginDto.getUsername(),
-                            loginDto.getPassword()));
-
-            String token = jwtService.generateToken(loginDto.getUsername());
-
-            return ResponseEntity.ok(Map.of("token", token));
-        } catch (AuthenticationException e) {
-            return ResponseEntity.status(401).body("Invalid username or password");
-        }
-    }
 }

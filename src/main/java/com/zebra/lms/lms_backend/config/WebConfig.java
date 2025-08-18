@@ -1,7 +1,5 @@
 package com.zebra.lms.lms_backend.config;
 
-import java.nio.file.Paths;
-
 import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.ResourceHandlerRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -11,11 +9,9 @@ public class WebConfig implements WebMvcConfigurer {
 
     @Override
     public void addResourceHandlers(ResourceHandlerRegistry registry) {
-        
-        String uploadPath = Paths.get(System.getProperty("user.dir"), "uploads").toUri().toString();
-
-        registry.addResourceHandler("/uploads/**")
-                .addResourceLocations(uploadPath) 
-                .setCachePeriod(3600); 
+        registry.addResourceHandler("/uploads/resources/**")
+                .addResourceLocations("file:" + System.getProperty("user.dir") + "/uploads/resources/")
+                .setCachePeriod(3600);
     }
 }
+

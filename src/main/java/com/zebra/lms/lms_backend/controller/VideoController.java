@@ -3,8 +3,11 @@ package com.zebra.lms.lms_backend.controller;
 import java.io.File;
 import java.io.IOException;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -23,7 +26,9 @@ import com.zebra.lms.lms_backend.entity.Course;
 import com.zebra.lms.lms_backend.entity.CourseAccess;
 import com.zebra.lms.lms_backend.entity.User;
 import com.zebra.lms.lms_backend.entity.Video;
+import com.zebra.lms.lms_backend.exception.BadRequestException;
 import com.zebra.lms.lms_backend.exception.ResourceNotFoundException;
+import com.zebra.lms.lms_backend.exception.UnauthorizedException;
 import com.zebra.lms.lms_backend.repository.CourseAccessRepository;
 import com.zebra.lms.lms_backend.repository.CourseRepository;
 import com.zebra.lms.lms_backend.repository.UserRepository;
@@ -33,153 +38,202 @@ import com.zebra.lms.lms_backend.service.VideoService;
 @RequestMapping("/api/v1/courses/{courseId}/videos")
 public class VideoController {
 
-        private final VideoService videoService;
-        private final CourseRepository courseRepository;
-        private final UserRepository userRepository;
-        private final CourseAccessRepository courseAccessRepository;
+    private static final Set<String> ALLOWED_EXTENSIONS =
+            Set.of("mp4","mov","mkv","webm","avi","m4v");
 
-        public VideoController(VideoService videoService,
-                        CourseRepository courseRepository,
-                        UserRepository userRepository,
-                        CourseAccessRepository courseAccessRepository) {
-                this.videoService = videoService;
-                this.courseRepository = courseRepository;
-                this.userRepository = userRepository;
-                this.courseAccessRepository = courseAccessRepository;
+    private final VideoService videoService;
+    private final CourseRepository courseRepository;
+    private final UserRepository userRepository;
+    private final CourseAccessRepository courseAccessRepository;
+
+    public VideoController(VideoService videoService,
+                           CourseRepository courseRepository,
+                           UserRepository userRepository,
+                           CourseAccessRepository courseAccessRepository) {
+        this.videoService = videoService;
+        this.courseRepository = courseRepository;
+        this.userRepository = userRepository;
+        this.courseAccessRepository = courseAccessRepository;
+    }
+
+    @GetMapping
+    public ResponseEntity<List<VideoResponseDto>> getVideos(@PathVariable Long courseId, Authentication auth) {
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
+
+        User user = userRepository.findByUsername(auth.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        boolean isAdmin = user.getRole() == User.Role.ADMIN;
+        boolean hasAccess = isAdmin || courseAccessRepository.existsByUserAndCourseAndStatus(
+                user, course, CourseAccess.AccessStatus.APPROVED);
+
+        if (!hasAccess) {
+            throw new UnauthorizedException("You do not have access to this course");
         }
 
-        @GetMapping
-        public ResponseEntity<List<VideoResponseDto>> getVideos(@PathVariable Long courseId, Authentication auth) {
-                Course course = courseRepository.findById(courseId)
-                                .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
-                User user = userRepository.findByUsername(auth.getName())
-                                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+        List<VideoResponseDto> videos = videoService.getVideosByCourse(course).stream()
+                .map(this::toDto)
+                .toList();
 
-                boolean hasAccess = courseAccessRepository.existsByUserAndCourseAndStatus(
-                                user, course, CourseAccess.AccessStatus.APPROVED);
+        return ResponseEntity.ok(videos);
+    }
 
-                if (!hasAccess) {
-                        throw new ResourceNotFoundException("You do not have access to this course");
-                }
+    @PreAuthorize("hasRole('ADMIN')")
+    @PostMapping
+    public ResponseEntity<VideoResponseDto> addVideo(@PathVariable Long courseId,
+                                                     @RequestBody VideoRequestDto request) {
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
-                List<VideoResponseDto> videos = videoService.getVideosByCourse(course).stream()
-                                .map(v -> new VideoResponseDto(
-                                                v.getId(),
-                                                v.getTitle(),
-                                                v.getVideoUrl(),
-                                                v.getDuration(),
-                                                v.getPosition(),
-                                                v.isPreview(),
-                                                v.getCourse().getId()))
-                                .toList();
-
-                return ResponseEntity.ok(videos);
+        if (request.getTitle() == null || request.getVideoUrl() == null) {
+            throw new BadRequestException("Title and videoUrl are required");
         }
 
-        @PostMapping
-        public ResponseEntity<VideoResponseDto> addVideo(@PathVariable Long courseId,
-                        @RequestBody VideoRequestDto request) {
-                Course course = courseRepository.findById(courseId)
-                                .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
+        Video video = Video.builder()
+                .title(request.getTitle())
+                .videoUrl(request.getVideoUrl())
+                .duration(request.getDuration())
+                .position(request.getPosition())
+                .isPreview(request.isPreview())
+                .build();
 
-                Video video = Video.builder()
-                                .title(request.getTitle())
-                                .videoUrl(request.getVideoUrl())
-                                .duration(request.getDuration())
-                                .position(request.getPosition())
-                                .isPreview(request.isPreview())
-                                .build();
+        Video saved = videoService.addVideoToCourse(video, course);
+        return ResponseEntity.ok(toDto(saved));
+    }
 
-                Video saved = videoService.addVideoToCourse(video, course);
+    @PreAuthorize("hasRole('ADMIN')")
+    @PutMapping("/{videoId}")
+    public ResponseEntity<VideoResponseDto> updateVideo(@PathVariable Long courseId,
+                                                        @PathVariable Long videoId,
+                                                        @RequestBody VideoRequestDto request) {
+        // Ensure the video belongs to the given course without adding new service methods
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
 
-                return ResponseEntity.ok(new VideoResponseDto(
-                                saved.getId(),
-                                saved.getTitle(),
-                                saved.getVideoUrl(),
-                                saved.getDuration(),
-                                saved.getPosition(),
-                                saved.isPreview(),
-                                saved.getCourse().getId()));
+        Video existing = videoService.getVideosByCourse(course).stream()
+                .filter(v -> v.getId().equals(videoId))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Video not found in this course"));
+
+        // Partial update: only overwrite non-null fields
+        Video toUpdate = Video.builder()
+                .id(existing.getId())
+                .title(request.getTitle() != null ? request.getTitle() : existing.getTitle())
+                .videoUrl(request.getVideoUrl() != null ? request.getVideoUrl() : existing.getVideoUrl())
+                .duration(request.getDuration() != null ? request.getDuration() : existing.getDuration())
+                .position(request.getPosition() != null ? request.getPosition() : existing.getPosition())
+                .isPreview(request.isPreview())
+                .course(existing.getCourse())
+                .build();
+
+        Video updated = videoService.updateVideo(videoId, toUpdate);
+        return ResponseEntity.ok(toDto(updated));
+    }
+
+    @DeleteMapping("/{videoId}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<String> deleteVideo(@PathVariable Long courseId, @PathVariable Long videoId) {
+        // Ownership check (no new service methods)
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
+
+        boolean belongs = videoService.getVideosByCourse(course).stream()
+                .anyMatch(v -> v.getId().equals(videoId));
+
+        if (!belongs) {
+            throw new ResourceNotFoundException("Video not found in this course");
         }
 
-        @PutMapping("/{videoId}")
-        public ResponseEntity<VideoResponseDto> updateVideo(@PathVariable Long courseId,
-                        @PathVariable Long videoId,
-                        @RequestBody VideoRequestDto request) {
-                Video updated = videoService.updateVideo(videoId, Video.builder()
-                                .title(request.getTitle())
-                                .videoUrl(request.getVideoUrl())
-                                .duration(request.getDuration())
-                                .position(request.getPosition())
-                                .isPreview(request.isPreview())
-                                .build());
+        videoService.deleteVideo(videoId);
+        return ResponseEntity.ok("Video deleted successfully");
+    }
 
-                return ResponseEntity.ok(new VideoResponseDto(
-                                updated.getId(),
-                                updated.getTitle(),
-                                updated.getVideoUrl(),
-                                updated.getDuration(),
-                                updated.getPosition(),
-                                updated.isPreview(),
-                                updated.getCourse().getId()));
+    @PostMapping("/upload")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<VideoResponseDto> uploadVideo(
+            @PathVariable Long courseId,
+            @RequestParam("file") MultipartFile file,
+            @RequestParam("title") String title,
+            @RequestParam(value = "duration", required = false) String duration,
+            @RequestParam(value = "position", required = false) Integer position,
+            @RequestParam(value = "isPreview", required = false, defaultValue = "false") boolean isPreview
+    ) throws IOException {
+
+        if (file.isEmpty()) {
+            throw new BadRequestException("File is empty");
         }
 
-        @DeleteMapping("/{videoId}")
-        public ResponseEntity<String> deleteVideo(@PathVariable Long courseId, @PathVariable Long videoId) {
-                videoService.deleteVideo(videoId);
-                return ResponseEntity.ok("Video deleted successfully");
+        String original = file.getOriginalFilename();
+        if (original == null) {
+            throw new BadRequestException("Invalid file name");
         }
 
-        @PostMapping("/upload")
-        public ResponseEntity<VideoResponseDto> uploadVideo(
-                        @PathVariable Long courseId,
-                        @RequestParam("file") MultipartFile file,
-                        @RequestParam("title") String title,
-                        @RequestParam(value = "duration", required = false) String duration,
-                        @RequestParam(value = "position", required = false) Integer position,
-                        @RequestParam(value = "isPreview", required = false, defaultValue = "false") boolean isPreview)
-                        throws IOException {
-
-                if (file.isEmpty()) {
-                        return ResponseEntity.badRequest().build();
-                }
-
-                Course course = courseRepository.findById(courseId)
-                                .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
-
-                String uploadDir = System.getProperty("user.dir") + File.separator + "uploads" + File.separator
-                                + "videos";
-                File dir = new File(uploadDir);
-                if (!dir.exists()) {
-                        dir.mkdirs();
-                }
-
-                String fileName = System.currentTimeMillis() + "_" + file.getOriginalFilename();
-                String filePath = uploadDir + File.separator + fileName;
-                File targetFile = new File(filePath);
-                file.transferTo(targetFile);
-
-                String videoUrl = "/stream/videos/" + fileName;
-
-                Video video = Video.builder()
-                                .title(title)
-                                .videoUrl(videoUrl)
-                                .duration(duration)
-                                .position(position)
-                                .isPreview(isPreview)
-                                .course(course)
-                                .build();
-
-                Video saved = videoService.addVideoToCourse(video, course);
-
-                return ResponseEntity.ok(new VideoResponseDto(
-                                saved.getId(),
-                                saved.getTitle(),
-                                saved.getVideoUrl(),
-                                saved.getDuration(),
-                                saved.getPosition(),
-                                saved.isPreview(),
-                                saved.getCourse().getId()));
+        String ext = extensionOf(original);
+        if (!ALLOWED_EXTENSIONS.contains(ext)) {
+            throw new BadRequestException("Unsupported video format: " + ext);
         }
 
+        Course course = courseRepository.findById(courseId)
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found"));
+
+        // uploads/videos
+        String uploadDir = System.getProperty("user.dir") + File.separator + "uploads" + File.separator + "videos";
+        File dir = new File(uploadDir);
+        if (!dir.exists() && !dir.mkdirs()) {
+            throw new IOException("Unable to create upload directory");
+        }
+
+        String safeBase = sanitizeBaseName(stripExtension(original));
+        String fileName = System.currentTimeMillis() + "_" + safeBase + "." + ext;
+        File targetFile = new File(uploadDir, fileName);
+        file.transferTo(targetFile);
+
+        String videoUrl = "/stream/videos/" + fileName;
+
+        Video video = Video.builder()
+                .title(title)
+                .videoUrl(videoUrl)
+                .duration(duration)
+                .position(position)
+                .isPreview(isPreview)
+                .course(course)
+                .build();
+
+        Video saved = videoService.addVideoToCourse(video, course);
+        return ResponseEntity.ok(toDto(saved));
+    }
+
+    // ------- helpers -------
+
+    private VideoResponseDto toDto(Video v) {
+        return new VideoResponseDto(
+                v.getId(),
+                v.getTitle(),
+                v.getVideoUrl(),
+                v.getDuration(),
+                v.getPosition(),
+                v.isPreview(),
+                v.getCourse().getId()
+        );
+    }
+
+    private static String extensionOf(String name) {
+        int i = name.lastIndexOf('.');
+        String ext = (i >= 0) ? name.substring(i + 1) : "";
+        return ext.toLowerCase(Locale.ROOT);
+        }
+    private static String stripExtension(String name) {
+        int i = name.lastIndexOf('.');
+        return (i >= 0) ? name.substring(0, i) : name;
+    }
+    private static String sanitizeBaseName(String base) {
+        // keep letters, digits, dash, underscore; collapse others to '_'
+        String cleaned = base.replaceAll("[^a-zA-Z0-9-_]", "_");
+        // limit length a bit
+        if (cleaned.length() > 80) {
+            cleaned = cleaned.substring(0, 80);
+        }
+        return cleaned;
+    }
 }

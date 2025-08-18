@@ -35,10 +35,8 @@ public class AdminServiceImpl implements AdminService {
         Map<String, Object> stats = new HashMap<>();
         stats.put("totalCourses", courseRepository.count());
         stats.put("totalUsers", userRepository.count());
-        stats.put("pendingRequests",
-                courseAccessRepository.countByCourseAndStatus(null, CourseAccess.AccessStatus.PENDING));
-        stats.put("approvedUsers",
-                courseAccessRepository.countByCourseAndStatus(null, CourseAccess.AccessStatus.APPROVED));
+        stats.put("pendingRequests", courseAccessRepository.countByStatus(CourseAccess.AccessStatus.PENDING));
+        stats.put("approvedRequests", courseAccessRepository.countByStatus(CourseAccess.AccessStatus.APPROVED));
         stats.put("uploadedResources", resourceRepository.count());
         return stats;
     }

@@ -49,16 +49,41 @@ public class CourseServiceImpl implements CourseService {
     public Course updateCourse(Long id, Course courseDetails) {
         return courseRepository.findById(id)
                 .map(course -> {
-                    course.setTitle(courseDetails.getTitle());
-                    course.setDescription(courseDetails.getDescription());
-                    course.setStatus(courseDetails.getStatus());
+                    // Update only non-null fields
+                    if (courseDetails.getTitle() != null) {
+                        course.setTitle(courseDetails.getTitle());
+                    }
+                    if (courseDetails.getDescription() != null) {
+                        course.setDescription(courseDetails.getDescription());
+                    }
+                    if (courseDetails.getCategory() != null) {
+                        course.setCategory(courseDetails.getCategory());
+                    }
+                    if (courseDetails.getLevel() != null) {
+                        course.setLevel(courseDetails.getLevel());
+                    }
+                    if (courseDetails.getLanguage() != null) {
+                        course.setLanguage(courseDetails.getLanguage());
+                    }
+                    if (courseDetails.getThumbnailUrl() != null) {
+                        course.setThumbnailUrl(courseDetails.getThumbnailUrl());
+                    }
+                    if (courseDetails.getEstimatedDuration() != null) {
+                        course.setEstimatedDuration(courseDetails.getEstimatedDuration());
+                    }
+                    if (courseDetails.getStatus() != null) {
+                        course.setStatus(courseDetails.getStatus());
+                    }
                     return courseRepository.save(course);
                 })
-                .orElseThrow(() -> new RuntimeException("Course not found"));
+                .orElseThrow(() -> new ResourceNotFoundException("Course not found with id: " + id));
     }
 
     @Override
     public void deleteCourse(Long id) {
+        if (!courseRepository.existsById(id)) {
+            throw new ResourceNotFoundException("Course not found with id: " + id);
+        }
         courseRepository.deleteById(id);
     }
 
@@ -69,5 +94,4 @@ public class CourseServiceImpl implements CourseService {
         course.setStatus(status);
         return courseRepository.save(course);
     }
-
 }

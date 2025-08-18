@@ -3,11 +3,13 @@ package com.zebra.lms.lms_backend.controller;
 import java.util.List;
 
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -55,26 +57,24 @@ public class ResourceController {
                 User user = userRepository.findByUsername(auth.getName())
                                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
+                // Allow ADMINs to bypass access check
+                boolean isAdmin = user.getRole().name().equals("ADMIN");
                 boolean hasAccess = courseAccessRepository.existsByUserAndCourseAndStatus(
                                 user, course, CourseAccess.AccessStatus.APPROVED);
 
-                if (!hasAccess) {
+                if (!isAdmin && !hasAccess) {
                         throw new UnauthorizedException("You do not have access to this course");
                 }
 
                 List<ResourceResponseDto> resources = resourceService.getResourcesByCourse(course)
                                 .stream()
-                                .map(r -> new ResourceResponseDto(
-                                                r.getId(),
-                                                r.getResourceUrl(),
-                                                r.getType().name(),
-                                                r.getCourse().getId(),
-                                                r.getVideo() != null ? r.getVideo().getId() : null))
+                                .map(this::toDto)
                                 .toList();
 
                 return ResponseEntity.ok(resources);
         }
 
+        @PreAuthorize("hasRole('ADMIN')")
         @PostMapping
         public ResponseEntity<ResourceResponseDto> addResource(@PathVariable Long courseId,
                         @RequestBody ResourceRequestDto request) {
@@ -93,27 +93,60 @@ public class ResourceController {
 
                 Resource resource = Resource.builder()
                                 .resourceUrl(request.getResourceUrl())
-                                .type(Resource.ResourceType.valueOf(request.getType()))
+                                .type(Resource.ResourceType.valueOf(request.getType().toUpperCase()))
                                 .build();
 
                 Resource saved = resourceService.addResource(resource, course, video);
 
-                return ResponseEntity.ok(new ResourceResponseDto(
-                                saved.getId(),
-                                saved.getResourceUrl(),
-                                saved.getType().name(),
-                                saved.getCourse().getId(),
-                                saved.getVideo() != null ? saved.getVideo().getId() : null));
+                return ResponseEntity.ok(toDto(saved));
         }
 
+        @PreAuthorize("hasRole('ADMIN')")
         @DeleteMapping("/{resourceId}")
         public ResponseEntity<String> deleteResource(@PathVariable Long courseId,
                         @PathVariable Long resourceId) {
-                resourceService.getResourceById(resourceId)
+                Resource resource = resourceService.getResourceById(resourceId)
                                 .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
+
+                if (!resource.getCourse().getId().equals(courseId)) {
+                        throw new BadRequestException("Resource does not belong to this course");
+                }
 
                 resourceService.deleteResource(resourceId);
                 return ResponseEntity.ok("Resource deleted successfully");
         }
 
+        @PreAuthorize("hasRole('ADMIN')")
+        @PutMapping("/{resourceId}")
+        public ResponseEntity<ResourceResponseDto> updateResource(@PathVariable Long courseId,
+                        @PathVariable Long resourceId,
+                        @RequestBody ResourceRequestDto request) {
+                Resource resource = resourceService.getResourceById(resourceId)
+                                .orElseThrow(() -> new ResourceNotFoundException("Resource not found"));
+
+                if (!resource.getCourse().getId().equals(courseId)) {
+                        throw new BadRequestException("Resource does not belong to this course");
+                }
+
+                if (request.getResourceUrl() != null) {
+                        resource.setResourceUrl(request.getResourceUrl());
+                }
+                if (request.getType() != null) {
+                        resource.setType(Resource.ResourceType.valueOf(request.getType().toUpperCase()));
+                }
+
+                Resource updated = resourceService.addResource(resource, resource.getCourse(), resource.getVideo());
+
+                return ResponseEntity.ok(toDto(updated));
+        }
+
+        // 🔹 Utility mapper
+        private ResourceResponseDto toDto(Resource resource) {
+                return new ResourceResponseDto(
+                                resource.getId(),
+                                resource.getResourceUrl(),
+                                resource.getType().name(),
+                                resource.getCourse().getId(),
+                                resource.getVideo() != null ? resource.getVideo().getId() : null);
+        }
 }

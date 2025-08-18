@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 
 import com.zebra.lms.lms_backend.dto.UserRegistrationDto;
 import com.zebra.lms.lms_backend.entity.User;
+import com.zebra.lms.lms_backend.exception.BadRequestException;
 import com.zebra.lms.lms_backend.exception.ResourceNotFoundException;
 import com.zebra.lms.lms_backend.repository.UserRepository;
 import com.zebra.lms.lms_backend.service.UserService;
@@ -46,21 +47,20 @@ public class UserServiceImpl implements UserService {
         userRepository.deleteById(id);
     }
 
-    // 👇 FIXED registerUser
     @Override
     public User registerUser(UserRegistrationDto request) {
         if (userRepository.findByUsername(request.getUsername()).isPresent()) {
-            throw new RuntimeException("Username already exists");
+            throw new BadRequestException("Username already exists");
         }
         if (userRepository.findByEmail(request.getEmail()).isPresent()) {
-            throw new RuntimeException("Email already exists");
+            throw new BadRequestException("Email already exists");
         }
 
         User user = User.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
                 .password(passwordEncoder.encode(request.getPassword()))
-                .role(User.Role.USER) // always USER on self-registration
+                .role(User.Role.USER)
                 .build();
 
         return userRepository.save(user);
